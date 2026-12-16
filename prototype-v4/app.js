@@ -129,37 +129,44 @@
 
   /* Place the copy inside the photo's empty window area, whatever the crop.
      Safe zone measured on the photo (fractions of its width/height): x .215–.505 (right of the lamp head,
-     left of the phone), y up to .645 (above the laptop lid). If the zone is too small, the hero stacks. */
-  const IW = 1344, IH = 756, POS_Y = .38;
-  const ZONE = { x0: .215, x1: .505, y1: .645 };
+     left of the phone), y up to .615 (clear of the laptop lid). If the zone is too small, the hero stacks. */
+  const IW = 1344, IH = 756, POS_Y = .22;
+  const ZONE = { x0: .215, x1: .505, y1: .615 };
   const DOT = { x: .548, y: .29 };
   function heroFit() {
     const hero = $("#hero"), copy = $("#heroCopy"), hs = $("#hotspot"), card = $(".hs-card", hs);
     const navH = $("#nav").offsetHeight;
-    hero.classList.remove("stack");
+    hero.classList.remove("stack", "compact");
     const w = hero.clientWidth, h = hero.clientHeight;
     const s = Math.max(w / IW, h / IH), dw = IW * s, dh = IH * s, ox = (w - dw) / 2, oy = (h - dh) * POS_Y;
     const X = f => ox + f * dw, Y = f => oy + f * dh;
-    const left = Math.max(X(ZONE.x0), 24), right = X(ZONE.x1), top = navH + 22, bottom = Y(ZONE.y1) - 14;
+    const left = Math.max(X(ZONE.x0), 24), right = X(ZONE.x1), top = navH + 18, bottom = Y(ZONE.y1) - 12;
     const zw = right - left, zh = bottom - top;
-    if (zw < 340 || zh < 300 || w < 900) return stack(hero, hs);
+    if (zw < 340 || zh < 220 || w < 900) return stack(hero, hs);
 
     copy.style.left = left + "px"; copy.style.width = zw + "px";
-    let fs = Math.min(zw / 6.9, 92);
-    copy.style.setProperty("--fs", fs + "px");
-    while (copy.offsetHeight > zh && fs > 30) { fs *= .95; copy.style.setProperty("--fs", fs + "px"); }
-    if (copy.offsetHeight > zh) return stack(hero, hs);
+    /* shrink the type until the copy fits; on short screens drop the check row first; stack only as a last resort */
+    const fitType = () => {
+      let fs = Math.min(zw / 6.9, 92);
+      copy.style.setProperty("--fs", fs + "px");
+      while (copy.offsetHeight > zh && fs > 34) { fs *= .95; copy.style.setProperty("--fs", fs + "px"); }
+      return copy.offsetHeight <= zh;
+    };
+    if (!fitType()) { hero.classList.add("compact"); if (!fitType()) return stack(hero, hs); }
     copy.style.top = top + (zh - copy.offsetHeight) * .62 + "px";   // sit low in the zone, like the reference
 
     /* hotspot on the phone; its card floats in the dark gap above, below the nav */
     const dx = X(DOT.x), dy = Y(DOT.y);
     hs.style.left = dx + "px"; hs.style.top = dy + "px";
+    /* the card must end before her hair/face (x ≈ .655 of the photo) and stay below the nav */
+    const cw = Math.min(X(.655) - dx + 14, 270);
+    card.style.width = cw + "px";
     const room = dy - 30 - (navH + 10);
-    hs.classList.toggle("no-card", room < card.offsetHeight || X(.67) - dx < 190);
+    hs.classList.toggle("no-card", cw < 200 || room < card.offsetHeight);
     hs.style.setProperty("--line", Math.min(room - card.offsetHeight + 30, 46) + "px");
   }
   function stack(hero, hs) {
-    hero.classList.add("stack");
+    hero.classList.remove("compact"); hero.classList.add("stack");
     const copy = $("#heroCopy");
     copy.style.left = copy.style.top = copy.style.width = ""; copy.style.removeProperty("--fs");
     hs.style.left = DOT.x * 100 + "%"; hs.style.top = DOT.y * 100 + "%";   // the photo is shown whole: plain percentages
@@ -185,7 +192,7 @@
   /* ================= 1 · STATEMENT + ODOMETER STATS ================= */
   const STATS = [["1M+", "threats blocked"], ["7", "security products"], ["24/7", "monitoring & protection"], ["10+", "LLM providers secured"]];
   const odo = v => [...v].map(c => /\d/.test(c)
-    ? `<span class="od-col" style="--d:${c}"><span>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${n}</i>`).join("")}</span></span>`
+    ? `<span class="od-col" style="--d:${c}"><b class="od-w">${c}</b><span>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<i>${n}</i>`).join("")}</span></span>`
     : `<span class="od-ch">${c}</span>`).join("");
   const statementSection = () => `
     <section class="sec statement" data-label="One platform">
@@ -422,9 +429,21 @@
       `<span class="ln">${line.split(" ").map(w => `<span class="wd">${[...w].map(ch => `<span class="ch" style="--i:${i++}">${ch}</span>`).join("")}</span>`).join(" ")}</span>`).join("")}</span>`;
   }
 
+  /* fade-up reveals: a plain scroll check (works everywhere, including embedded previews) */
   function reveals() {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -10% 0px" });
-    $$(".rv, .sc").forEach(el => io.observe(el));
+    let els = $$(".rv, .sc");
+    const check = () => {
+      if (!els.length) return;
+      const vh = innerHeight;
+      els = els.filter(el => {
+        const r = el.getBoundingClientRect();
+        if (r.top < vh * .9 && r.bottom > 0) { el.classList.add("in"); return false; }
+        return true;
+      });
+    };
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    check();
   }
 
   /* ================= RENDER ================= */
