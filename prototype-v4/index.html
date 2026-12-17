@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" id="top">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,13 +14,24 @@
 </head>
 <body>
   <a href="#app" class="skip">Skip to content</a>
-  <div class="announce" id="announce"></div>
   <header class="nav" id="nav"></header>
   <div class="island glass" id="island"></div>
   <div class="drawer" id="drawer"></div>
   <main id="app"></main>
   <footer class="footer" id="footer"></footer>
+  <div class="modal" id="modal"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- glacier duotone for partner logos on hover: dark parts → glacier #7BC6CC, light parts → near-white -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="glacier" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  0 0 0 1 0"/>
+      <feComponentTransfer><feFuncR type="table" tableValues=".482 .9"/><feFuncG type="table" tableValues=".776 .965"/><feFuncB type="table" tableValues=".8 .97"/></feComponentTransfer>
+    </filter>
+  </svg>
   <script src="data.js"></script>
+  <script src="home-logo.js"></script>
+  <script src="vendor/lenis.min.js"></script>
+  <script src="smooth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

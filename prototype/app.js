@@ -518,8 +518,8 @@
     document.title = key === "home" ? "EUNOMATIX — Security that sees through AI" : "EUNOMATIX · " + (b ? (byId(b)?.full || EX.posts.find(x => x.id === b)?.title || "Insights") : key[0].toUpperCase() + key.slice(1));
     $$(".nav-link").forEach(l => l.classList.toggle("active", l.dataset.r === a));
     $("#drawer").classList.remove("open");
-    if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth" }), 50);
-    else window.scrollTo({ top: 0, behavior: "instant" });
+    if (anchor) { EXSmooth.top(true); setTimeout(() => EXSmooth.to(anchor), 50); }
+    else EXSmooth.top(true);
 
     initReveal(); initCount(); initStack(); initHeroGlow(); initHeroSpin(); initTabs(); initGateway();
     const hero = $("#hero");

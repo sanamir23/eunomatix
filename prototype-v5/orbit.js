@@ -7,7 +7,9 @@
      platform → both fronts, busier traffic
      ai       → AI Defense ring in focus, data being sanitised
      td       → Threat Detection ring in focus, more threats blocked
-   Click empty stage space to send a ping: a ripple plus a burst of packets from that point. */
+   Click empty stage space to send a ping: a ripple plus a burst of packets from that point.
+   Scroll drives it too (setScroll): the whole orbit turns as the chapters pass, a progress arc
+   marks chapters 01–03 on the outer ring, and scrolling faster briefly speeds up the traffic. */
 window.EXOrbit = (() => {
   const M = "209,63,144", G = "123,198,204", INK = "238,240,248";
   const TAGS = {
@@ -24,6 +26,8 @@ window.EXOrbit = (() => {
   let running = false, paused = false, visible = true, last = 0, t = 0, spawnAcc = 0, coreGlow = 0;
   let mode = MODE.hero, modeName = "hero";
   const em = { ai: .35, td: .35 };
+  const TURN = Math.PI * 1.5;            /* total turn from the hero to chapter 03 */
+  let spin = 0, spinTo = 0, prog = 0, progTo = 0, boost = 0, insp = 0;
   let packets = [], pings = [], tags = [], sparks = [], nodes = [], offs = [];
 
   const rings = () => ({ r1: R * .3, r2: R * .52, r3: R * .76, r4: R * .97 });
@@ -49,18 +53,23 @@ window.EXOrbit = (() => {
   function step(dt) {
     t += dt;
     const { r1 } = rings();
+    spin += (spinTo - spin) * Math.min(1, dt * 5);
+    prog += (progTo - prog) * Math.min(1, dt * 5);
+    boost = Math.max(0, boost - dt * 1.4);
+    insp += dt * (.25 + boost * 2.2);
+    const pace = 1 + boost * 1.6;
     em.ai += (mode.ai - em.ai) * Math.min(1, dt * 3);
     em.td += (mode.td - em.td) * Math.min(1, dt * 3);
-    spawnAcc += dt;
+    spawnAcc += dt * pace;
     if (spawnAcc > mode.every) { spawnAcc = 0; spawn(R * (1.02 + Math.random() * .2), Math.random() * Math.PI * 2); }
 
     for (let i = packets.length - 1; i >= 0; i--) {
       const p = packets[i];
       p.hist.unshift([p.r, p.a]); if (p.hist.length > 9) p.hist.pop();
-      p.r -= p.v * dt * (p.state === "clean" ? 1.4 : 1);
+      p.r -= p.v * dt * pace * (p.state === "clean" ? 1.4 : 1);
       p.a += p.curl * dt;
       if (p.state === "in" && p.r <= r1) {
-        const x = cx + Math.cos(p.a) * p.r, y = cy + Math.sin(p.a) * p.r;
+        const x = cx + Math.cos(p.a + spin) * p.r, y = cy + Math.sin(p.a + spin) * p.r;
         if (p.bad) {
           for (let k = 0; k < 7; k++) sparks.push({ x, y, vx: Math.cos(p.a + Math.PI + (k - 3) * .45) * (30 + Math.random() * 40), vy: Math.sin(p.a + Math.PI + (k - 3) * .45) * (30 + Math.random() * 40), life: 1 });
           tags.push({ x, y, txt: "× " + pick(TAGS.bad[mode.fam || p.fam]), c: M, life: 1.6 });
@@ -90,17 +99,33 @@ window.EXOrbit = (() => {
     ring(r3, INK, .07); ring(r3, G, em.td * .45, 1 + em.td * .6);
     ring(r4, INK, .12);
     /* inspection ring — dashed glacier, rotating */
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * .25);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(insp + spin);
     ctx.setLineDash([3, 7]); ctx.strokeStyle = `rgba(${G},.55)`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, r1, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
     /* outer ticks */
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-t * .02);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-t * .02 + spin);
     for (let i = 0; i < 120; i++) {
       const a = i / 120 * Math.PI * 2, long = i % 10 === 0;
       ctx.strokeStyle = `rgba(${INK},${long ? .35 : .14})`;
       ctx.beginPath(); ctx.moveTo(Math.cos(a) * r4, Math.sin(a) * r4); ctx.lineTo(Math.cos(a) * (r4 - (long ? 10 : 4)), Math.sin(a) * (r4 - (long ? 10 : 4))); ctx.stroke();
     }
     ctx.restore();
+
+    /* chapter progress: a glacier arc on the outer ring, 01–03 marks at each chapter */
+    const a0 = -Math.PI / 2, SPAN = Math.PI * 2;     /* full ring: 01 at 4, 02 at 8, 03 closes it at 12 o'clock */
+    if (prog > .002) {
+      ctx.strokeStyle = `rgba(${G},.75)`; ctx.lineWidth = 2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(cx, cy, r4, a0, a0 + prog * SPAN); ctx.stroke(); ctx.lineCap = "butt";
+    }
+    ctx.font = '500 10px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let k = 1; k <= 3; k++) {
+      const ak = a0 + k / 3 * SPAN, on = prog >= k / 3 - .01;
+      const mx = cx + Math.cos(ak) * r4, my = cy + Math.sin(ak) * r4;
+      ctx.fillStyle = on ? `rgb(${G})` : "#0b0a22"; ctx.strokeStyle = on ? `rgb(${G})` : `rgba(${INK},.35)`; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = on ? `rgba(${G},.95)` : `rgba(${INK},.35)`;
+      ctx.fillText("0" + k, cx + Math.cos(ak) * (r4 - 20), cy + Math.sin(ak) * (r4 - 20));
+    }
 
     /* radar sweep */
     const sw = (t * Math.PI * 2 / 9) % (Math.PI * 2);
@@ -117,9 +142,9 @@ window.EXOrbit = (() => {
       for (let k = 1; k < p.hist.length; k++) {
         const [ra, aa] = p.hist[k - 1], [rb, ab] = p.hist[k];
         ctx.strokeStyle = `rgba(${c},${(1 - k / p.hist.length) * .5})`; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(cx + Math.cos(aa) * ra, cy + Math.sin(aa) * ra); ctx.lineTo(cx + Math.cos(ab) * rb, cy + Math.sin(ab) * rb); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(aa + spin) * ra, cy + Math.sin(aa + spin) * ra); ctx.lineTo(cx + Math.cos(ab + spin) * rb, cy + Math.sin(ab + spin) * rb); ctx.stroke();
       }
-      ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(cx + Math.cos(p.a) * p.r, cy + Math.sin(p.a) * p.r, 2.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(cx + Math.cos(p.a + spin) * p.r, cy + Math.sin(p.a + spin) * p.r, 2.3, 0, Math.PI * 2); ctx.fill();
     });
     sparks.forEach(s => { ctx.fillStyle = `rgba(${M},${s.life})`; ctx.fillRect(s.x - 1, s.y - 1, 2, 2); });
 
@@ -142,7 +167,7 @@ window.EXOrbit = (() => {
 
     /* product nodes ride the rings; the sweep lights them */
     nodes.forEach(n => {
-      const a = n.a0 + t * n.w, r = n.fam === "ai" ? r2 : r3;
+      const a = n.a0 + t * n.w + spin, r = n.fam === "ai" ? r2 : r3;
       n.el.style.transform = `translate(${cx + Math.cos(a) * r}px, ${cy + Math.sin(a) * r}px)`;
       n.el.classList.toggle("left", Math.cos(a) < -.2);
       const d = Math.abs(((sw - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
@@ -165,7 +190,7 @@ window.EXOrbit = (() => {
     wrap = document.getElementById("orbit"); cv = document.getElementById("orbit-canvas"); stage = document.getElementById("stage");
     if (!cv) return () => {};
     ctx = cv.getContext("2d");
-    packets = []; pings = []; tags = []; sparks = []; t = 0;
+    packets = []; pings = []; tags = []; sparks = []; t = 0; spin = spinTo; prog = progTo; boost = 0; insp = 0;
     let ai = 0, td = 0;
     nodes = [...document.getElementById("orbit-nodes").children].map(el => {
       const fam = el.classList.contains("ai") ? "ai" : "td";
@@ -185,7 +210,7 @@ window.EXOrbit = (() => {
       if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
       pings.push({ x, y, k: 0 });
       const dx = x - cx, dy = y - cy;
-      spawn(Math.max(Math.hypot(dx, dy), rings().r1 + 20), Math.atan2(dy, dx), 5, .5);
+      spawn(Math.max(Math.hypot(dx, dy), rings().r1 + 20), Math.atan2(dy, dx) - spin, 5, .5);
       if (!running) { step(0); draw(); start(); }
     };
     stage.addEventListener("click", onClick);
@@ -199,5 +224,11 @@ window.EXOrbit = (() => {
     if (!running && ctx) { em.ai = mode.ai; em.td = mode.td; draw(); }
   }
   function pause(still) { paused = still; if (still) stop(); else start(); }
-  return { init, pause, setMode };
+  /* p: 0 at the top of the hero → 1 when chapter 03 is centred; v: scroll speed in px/frame */
+  function setScroll(p, v = 0) {
+    progTo = Math.max(0, Math.min(1, p)); spinTo = progTo * TURN;
+    boost = Math.min(1, Math.max(boost, Math.abs(v) / 40));
+    if (!running && ctx) { spin = spinTo; prog = progTo; draw(); }   /* paused: follow the scroll directly, no autonomous motion */
+  }
+  return { init, pause, setMode, setScroll };
 })();

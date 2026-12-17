@@ -26,7 +26,8 @@
 
   /* ---------- shared sections ---------- */
   const partnerStrip = (label = "Trusted by teams at") => {
-    const tile = p => `<span class="plogo"><img src="assets/partners/${p.f}" alt="${p.n}" style="height:${Math.round(p.h * .82)}px" loading="lazy"></span>`;
+    const tile = p => { const img = (c, a) => `<img class="${c}" src="assets/partners/${p.f}" alt="${a}" style="height:${Math.round(p.h * .82)}px" loading="lazy">`;
+      return `<span class="plogo">${img("ink", p.n)}${img("brand", "")}</span>`; };
     const set = EX.partners.map(tile).join("");
     return `<div class="trusted"><span class="kicker">${label}</span>
       <div class="marquee" aria-label="Partners and clients"><div class="marquee-track">${set}${set}${set}${set}</div></div></div>`;
@@ -488,8 +489,8 @@
     document.title = (key === "home" ? "EUNOMATIX — Security that sees through AI" : (b ? (byId(b)?.full || EX.posts.find(x => x.id === b)?.title || "EUNOMATIX") : key[0].toUpperCase() + key.slice(1)) + " · EUNOMATIX");
     $$(".nav-link").forEach(l => l.classList.toggle("active", l.dataset.r === a));
     $("#drawer").classList.remove("open");
-    if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth" }), 50);
-    else window.scrollTo({ top: 0, behavior: "instant" });
+    if (anchor) { EXSmooth.top(true); setTimeout(() => EXSmooth.to(anchor), 50); }
+    else EXSmooth.top(true);
 
     initReveal(); initCount(); initShowcase(); initTabs(); initGateway(); initAdvisors(); initHeroTilt(); navTone();
   }
@@ -522,7 +523,7 @@
     const set = i => btns.forEach((b, k) => b.classList.toggle("on", k === i));
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) set(+e.target.dataset.panel); }), { rootMargin: "-45% 0px -50% 0px" });
     panels.forEach(p => io.observe(p));
-    btns.forEach((b, k) => b.addEventListener("click", () => panels[k].scrollIntoView({ behavior: "smooth", block: "center" })));
+    btns.forEach((b, k) => b.addEventListener("click", () => EXSmooth.to(panels[k], { block: "center" })));
     cleanups.push(() => io.disconnect());
   }
 

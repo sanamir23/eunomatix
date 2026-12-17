@@ -85,6 +85,7 @@ void main(){
     gl.uniform3fv(U("uCool"), rgb(cool));
     let dpr = 1;
     return {
+      lose() { const ext = gl.getExtension("WEBGL_lose_context"); ext && ext.loseContext(); },
       size(w, h) { dpr = Math.min(devicePixelRatio || 1, 1.5); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); gl.viewport(0, 0, canvas.width, canvas.height); },
       draw(t, apex, R) {
         gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.time, t);
@@ -164,9 +165,11 @@ void main(){
     const frame = now => { render(now); raf = requestAnimationFrame(frame); };
     const start = () => { if (!raf && !reduce && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } };
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(root);
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); });
+    io.observe(root);
 
     return {
+      destroy() { stop(); io.disconnect(); hz && hz.lose(); },
       layout(apex) {
         const w = root.clientWidth, h = root.clientHeight;
         state.apex = apex; state.R = Math.max(w, 640);

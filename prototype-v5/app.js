@@ -22,6 +22,10 @@
   const MARK = `<img class="brand-mark" src="assets/logo/eunomatix-mark.png" alt="">`;
   const LOGO = `<a class="brand" href="#/" aria-label="EUNOMATIX home">${MARK}<img class="brand-word" src="assets/logo/eunomatix-wordmark-white.png" alt="EUNOMATIX"></a>`;
   const famDot = f => `<i class="fd ${f}" aria-hidden="true"></i>`;
+  /* line icons (from illus.js) in a quiet tile; one tint, set by CSS */
+  const ico = (name, cls = "") => window.ILL ? `<span class="ico ${cls}" aria-hidden="true">${ILL.icon(name, 18)}</span>` : "";
+  const PICON = { llminspect: "shieldcheck", inspectrag: "docs", inspectgpt: "chat", logster: "terminal", browsermon: "browser", zonefeeds: "radar", autosiem: "filter" };
+  const VICON = ["target", "scale", "layers", "users"];
   const famPill = p => `<span class="fam">${famDot(p.family)}${famName(p.family)}</span>`;
 
   /* section kickers are numbered in page order */
@@ -109,10 +113,10 @@
     ai: ["AI Defense · 4 products", "Adopt GenAI without leaking data", "Gateways, private models and permission-aware search that keep confidential data out of prompts, and out of the wrong answers."],
     td: ["Threat Detection · 3 products", "Catch attacks before they spread", "Browser forensics, domain intelligence and self-tuning SIEM automation that find zero-days, phishing and lateral movement early."]
   };
-  const ACT = [["p-platform", "Platform"], ["p-ai", "AI Defense"], ["p-td", "Threat Detection"]];
+  const ACT = [["p-platform", "Platform", "layers"], ["p-ai", "AI Defense", "shieldcheck"], ["p-td", "Threat Detection", "radar"]];
   const numeral = (n, l) => `<div class="numeral rv"><span class="nm">${n}</span><span class="nl">${l}</span></div>`;
   const plist = f => `<div class="plist rv"><span class="mono-k">Products in this front</span><ul>${P.filter(p => p.family === f).map(p => `
-    <li><a href="#/products/${p.id}"><span class="pl-n">${famDot(p.family)}<b>${p.name}</b></span><span class="pl-t">${p.tag}</span><span class="pl-ar" aria-hidden="true">→</span></a></li>`).join("")}</ul></div>`;
+    <li><a href="#/products/${p.id}"><span class="pl-n">${ico(PICON[p.id], "sm")}<b>${p.name}</b></span><span class="pl-t">${p.tag}</span><span class="pl-ar" aria-hidden="true">→</span></a></li>`).join("")}</ul></div>`;
   const pillarPanel = (f, n) => { const [l, t, d] = PILLARS[f]; return `
     <div class="panel" id="p-${f}" data-mode="${f}">
       ${numeral(pad(n), famName(f))}
@@ -130,7 +134,7 @@
       <div class="act-stage" id="stage">
         <div class="orbit" id="orbit" aria-hidden="true">
           <canvas id="orbit-canvas"></canvas>
-          <div class="orbit-nodes" id="orbit-nodes">${P.map(p => `<span class="o-node ${p.family}"><i></i><em>${p.name}</em></span>`).join("")}</div>
+          <div class="orbit-nodes" id="orbit-nodes">${P.map(p => `<a class="o-node ${p.family}" href="#/products/${p.id}" tabindex="-1"><i></i><em>${p.name}</em></a>`).join("")}</div>
           <div class="orbit-core"><span class="oc-ring"></span><span class="oc-ring r2"></span>${MARK}</div>
         </div>
         <div class="stage-bar">${motionBtn()}</div>
@@ -142,7 +146,7 @@
           <p class="lead h-in" style="--d:.7s">From LLM gateways to log intelligence, EUNOMATIX builds defences for teams that can't afford a blind spot — so you can adopt AI fast and still sleep at night.</p>
           <div class="actions h-in" style="--d:.85s">${demoBtn()}${btn("Explore products", "#/products", "btn-ghost")}</div>
           <div class="act-foot h-in" style="--d:1s">
-            <div class="act-index">${ACT.map(([id, l], i) => `<button data-goto="${id}"><span class="tn">${pad(i + 1)}</span><span class="tl">${l}</span></button>`).join("")}</div>
+            <div class="act-index">${ACT.map(([id, l, ic], i) => `<button data-goto="${id}"><span class="tn">${window.ILL ? ILL.icon(ic, 14) : ""}${pad(i + 1)}</span><span class="tl">${l}</span></button>`).join("")}</div>
             <p class="hud-hint m-only">${motionBtn()}</p>
           </div>
         </div></div>
@@ -327,7 +331,7 @@
     ${p.id === "llminspect" ? `<section class="sec surface"><div class="wrap">${secHead("Live simulation", "Try the gateway.", "", "Pick an example or write your own prompt to see how LLMInspect inspects and sanitises it.")}${gatewayDemo()}</div></section>` : ""}
     <section class="sec"><div class="wrap">
       ${secHead("Capabilities", `Everything ${p.name}`, "does.", "")}
-      <div class="feat-grid">${p.features.map(([t, d], k) => `<div class="feat rv" style="--d:${(k % 4) * .05}s"><h4>${t}</h4><p>${d}</p></div>`).join("")}</div>
+      <div class="feat-grid">${p.features.map(([t, d], k) => `<div class="feat rv" style="--d:${(k % 4) * .05}s">${ico(ILL.pickIcon(t))}<h4>${t}</h4><p>${d}</p></div>`).join("")}</div>
     </div></section>
     ${p.extra ? `<section class="sec light"><div class="wrap split-2">
       <div>${kicker(p.extraTitle)}<h2 class="h2 split">${p.extraTitle === "Guardrail library" ? "Eight guardrails, ready on day one." : p.extraTitle + "."}</h2></div>
@@ -371,7 +375,7 @@
     </div></section>
     <section class="sec"><div class="wrap">
       ${secHead("Our core values", "We don't compromise", "on quality.", "Our customers' success is the only metric that matters to us. These four commitments are how we earn it.")}
-      <div class="vgrid">${EX.values.map(([l, t, d], i) => `<article class="vcard rv" style="--d:${i * .06}s"><span class="mono-k">${l}</span><h3>${t}</h3><p>${d}</p></article>`).join("")}</div>
+      <div class="vgrid">${EX.values.map(([l, t, d], i) => `<article class="vcard rv" style="--d:${i * .06}s"><div class="vc-top">${ico(VICON[i])}<span class="mono-k">${l}</span></div><h3>${t}</h3><p>${d}</p></article>`).join("")}</div>
     </div></section>
     ${ctaSection("Have a problem no product solves?", "That's usually where our best work starts. Tell us about it.")}`;
 
@@ -386,7 +390,7 @@
         ${[["AI & NLP", "Research that becomes product", "We study how attackers use and abuse AI, then turn that research into defences."],
            ["Automation", "Less toil for your SOC", "Accurate detection and deterministic enforcement reduce the load on analysts and engineers."],
            ["24/7", "Continuous readiness", "Always-on enforcement keeps operations secure and compliant, day and night."]]
-          .map(([l, t, d], i) => `<article class="vcard rv" style="--d:${i * .06}s"><span class="mono-k">${l}</span><h3>${t}</h3><p>${d}</p></article>`).join("")}
+          .map(([l, t, d], i) => `<article class="vcard rv" style="--d:${i * .06}s"><div class="vc-top">${ico(["cpu", "bolt", "clock"][i])}<span class="mono-k">${l}</span></div><h3>${t}</h3><p>${d}</p></article>`).join("")}
       </div>
     </div></section>
     <section class="sec light"><div class="wrap split-2">
@@ -477,7 +481,7 @@
   const SOC = [["LinkedIn", "https://www.linkedin.com/company/eunomatix/"], ["X", "https://x.com/EUNOMATIX1"], ["YouTube", "https://www.youtube.com/@eunomatix"], ["Instagram", "https://www.instagram.com/eunomatix/"], ["Facebook", "https://www.facebook.com/eunomatix"]];
 
   function shell() {
-    const link = p => `<a class="mega-link" href="#/products/${p.id}">${famDot(p.family)}<span><b>${p.name}</b><span>${p.tag}</span></span></a>`;
+    const link = p => `<a class="mega-link" href="#/products/${p.id}">${ico(PICON[p.id], "sm")}<span><b>${p.name}</b><span>${p.tag}</span></span></a>`;
     $("#announce").innerHTML = `<span class="an-k">New</span><span>New in v3.0: <b>LLMInspect SaaS</b> — the GenAI gateway, now fully managed.</span>
       <a href="#/products/llminspect">Learn more ${GO}</a>`;
     $("#nav").innerHTML = `<div class="nav-in">
@@ -493,10 +497,10 @@
         <a class="nav-link" data-r="research" href="#/research">Research</a>
         <div class="nav-item"><a class="nav-link" data-r="company" href="#/company">Company <i class="chev"></i></a>
           <div class="mega small"><div>
-            <a class="mega-link" href="#/company"><span><b>About us</b><span>Mission, team and values</span></span></a>
-            <a class="mega-link" href="#/company" data-anchor="advisors"><span><b>Advisory board</b><span>The leaders guiding us</span></span></a>
-            <a class="mega-link" href="https://docs.eunomatix.com/" target="_blank" rel="noopener"><span><b>Documentation ↗</b><span>Guides for every product</span></span></a>
-            <a class="mega-link" href="#/contact"><span><b>Contact &amp; support</b><span>Sales, partners, tickets</span></span></a>
+            <a class="mega-link" href="#/company">${ico("building", "sm")}<span><b>About us</b><span>Mission, team and values</span></span></a>
+            <a class="mega-link" href="#/company" data-anchor="advisors">${ico("users", "sm")}<span><b>Advisory board</b><span>The leaders guiding us</span></span></a>
+            <a class="mega-link" href="https://docs.eunomatix.com/" target="_blank" rel="noopener">${ico("book", "sm")}<span><b>Documentation ↗</b><span>Guides for every product</span></span></a>
+            <a class="mega-link" href="#/contact">${ico("chat", "sm")}<span><b>Contact &amp; support</b><span>Sales, partners, tickets</span></span></a>
           </div></div></div>
       </nav>
       <div class="nav-cta">
@@ -608,6 +612,21 @@
     set("hero");
     const ex = io(([e]) => document.body.classList.toggle("past-act", !e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
     ex.observe($(".act"));
+    /* scroll turns the orbit: 0 at the top, then 1/3 · 2/3 · 1 as chapters 01 · 02 · 03 become active
+       (their top crosses the middle of the screen — the same moment the orbit switches mode) */
+    const actEl = $(".act"), chapters = ["#p-platform", "#p-ai", "#p-td"].map(s => $(s));
+    let lastY = scrollY;
+    const onScroll = () => {
+      const mid = el => el.getBoundingClientRect().top + scrollY - innerHeight * .5;
+      const stops = [actEl.getBoundingClientRect().top + scrollY, ...chapters.map(mid)];
+      let p = 1;
+      for (let k = 1; k < stops.length; k++) if (scrollY < stops[k]) { p = (k - 1 + Math.max(0, (scrollY - stops[k - 1]) / Math.max(1, stops[k] - stops[k - 1]))) / 3; break; }
+      const v = lenis ? lenis.velocity : scrollY - lastY; lastY = scrollY;
+      EXOrbit.setScroll(p, v);
+    };
+    listen(window, "scroll", onScroll, { passive: true });
+    listen(window, "resize", onScroll);
+    onScroll();
     onCleanup(() => document.body.classList.remove("past-act"));
   }
 
